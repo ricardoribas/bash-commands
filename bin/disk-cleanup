@@ -1,0 +1,31 @@
+# #!/bin/bash
+
+# docker images
+if ! command -v remove-all-docker-images 2>&1
+then
+    echo "remove-all-docker-images command not found"
+else
+    # remove all docker images from the system
+    remove-all-docker-images
+fi
+
+# ios related files
+# https://stackoverflow.com/questions/18933321/can-i-safely-delete-contents-of-xcode-derived-data-folder
+echo "removing xcode derived data"
+rm -rf ~/Library/Developer/Xcode/DerivedData
+
+
+# android related files
+# old ndk versions
+NDK_DIRECTORY=~/Library/Android/sdk/ndk
+NDK_VERSIONS=($(ls $NDK_DIRECTORY  | sort -r))
+
+for ((i=1; i<${#NDK_VERSIONS[@]}; i++)); do
+    echo "going to remove $NDK_DIRECTORY/${NDK_VERSIONS[i]}"
+    rm -rf $NDK_DIRECTORY/${NDK_VERSIONS[i]}
+done
+
+# caches
+# https://apple.stackexchange.com/questions/118941/is-it-safe-to-delete-library-caches
+echo "removing Library Caches"
+rm -rf ~/Library/Caches 2>/dev/null
