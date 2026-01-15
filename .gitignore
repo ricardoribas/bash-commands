@@ -1,1 +1,54 @@
-node_modules
+# Dependencies
+node_modules/
+
+# Certificate files (created by install-localhost-https)
+.cert/
+*.pem
+*.key
+*.crt
+*.cert
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Backup files
+*.bak
+*.backup
+*.orig
+
+# Log files
+*.log
+*.out
+*.err
+
+# Test files
+test-*
+*.test.sh
+
+# IDE/Editor files
+.vscode/
+.idea/
+*.sublime-*
+
+# Shell history and config backups
+.bash_history
+.zsh_history
+.bash_profile.backup
+.zshrc.backup
+
+# Script execution artifacts
+*.pid
+*.lock
+
+# AWS/Cloud credentials (if accidentally created)
+.aws/
+*.pem.key
+
+# Docker-related temporary files
+docker-compose.override.yml
+.dockerignore.local

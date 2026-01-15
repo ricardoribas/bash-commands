@@ -1,9 +1,22 @@
 #!/bin/bash
 
-brew install mkcert
+set -euo pipefail
+
+if ! command -v brew &> /dev/null; then
+    echo "Error: brew is not installed or not in PATH" >&2
+    exit 1
+fi
+
+if ! command -v mkcert &> /dev/null; then
+    echo "Installing mkcert..."
+    brew install mkcert
+fi
 
 # install nss module (firefox)
-brew install nss
+if ! brew list nss &> /dev/null; then
+    echo "Installing nss..."
+    brew install nss
+fi
 
 mkcert -install
 

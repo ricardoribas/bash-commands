@@ -1,5 +1,35 @@
-#/bin/bash
+#!/bin/bash
 
-docker image ls | awk '(NR>1) { print $3 }' | xargs docker image rm {} -f
+set -euo pipefail
 
-docker system prune
+if ! command -v docker &> /dev/null; then
+    echo "Error: docker is not installed or not in PATH" >&2
+    exit 1
+fi
+
+IMAGE_COUNT=$(docker image ls | awk 'NR>1' | wc -l | tr -d ' ')
+
+if [[ "$IMAGE_COUNT" -eq 0 ]]; then
+    echo "No docker images to remove"
+    exit 0
+fi
+
+echo "WARNING: This will delete ALL docker images ($IMAGE_COUNT images) and prune the system."
+echo ""
+read -p "Are you sure you want to continue? (y/N) " -n 1 -r
+echo ""
+
+if [[ ! "$REPLY" =~ ^[Yy]$ ]]; then
+    echo "Aborted."
+    exit 0
+fi
+
+docker image ls | awk '(NR>1) { print $3 }' | xargs -I {} docker image rm {} -f
+
+echo ""
+read -p "Run 'docker system prune' to clean up unused data? (y/N) " -n 1 -r
+echo ""
+
+if [[ "$REPLY" =~ ^[Yy]$ ]]; then
+    docker system prune -f
+fi

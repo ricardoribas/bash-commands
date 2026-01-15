@@ -1,5 +1,7 @@
 #!/bin/bash
 
+set -eo pipefail
+
 usage() {
   echo "Usage: $0 [ -p repoFilePath ] [ -r repo1,repo2,repo3 ]" 1>&2
 }
@@ -9,13 +11,16 @@ exit_abnormal() {
   exit 1
 }
 
+REPOSITORIES_PATH=""
+REPOSITORIES_LIST=""
+
 while getopts ":p:r:" options; do  
     case "${options}" in
         p)
-            REPOSITORIES_PATH=${OPTARG}
+            REPOSITORIES_PATH="${OPTARG}"
         ;;
         r)
-            REPOSITORIES_LIST=${OPTARG}
+            REPOSITORIES_LIST="${OPTARG}"
         ;;
         ?)
             exit_abnormal
@@ -23,8 +28,64 @@ while getopts ":p:r:" options; do
     esac
 done
 
-if [ -z "$REPOSITORIES_PATH" ] && [ -z "$REPOSITORIES_LIST" ]
-then
+if [ -z "$REPOSITORIES_PATH" ] && [ -z "$REPOSITORIES_LIST" ]; then
     exit_abnormal
 fi
 
+if ! command -v git &> /dev/null; then
+    echo "Error: git is not installed or not in PATH" >&2
+    exit 1
+fi
+
+# Function to clone a repository
+clone_repo() {
+    local repo="$1"
+    local repo_name
+    
+    # Handle both URLs and simple repo names
+    if [[ "$repo" =~ ^https?:// ]] || [[ "$repo" =~ ^git@ ]]; then
+        # Full URL provided
+        repo_name=$(basename "$repo" .git)
+        echo "Cloning $repo..."
+        git clone "$repo" || echo "Failed to clone $repo" >&2
+    elif [[ "$repo" =~ / ]]; then
+        # Assume GitHub format: owner/repo
+        repo_name=$(basename "$repo")
+        echo "Cloning https://github.com/$repo.git..."
+        git clone "https://github.com/$repo.git" || echo "Failed to clone $repo" >&2
+    else
+        echo "Warning: Invalid repository format: $repo (expected owner/repo or full URL)" >&2
+    fi
+}
+
+# Process repositories from file
+if [ -n "$REPOSITORIES_PATH" ]; then
+    if [ ! -f "$REPOSITORIES_PATH" ]; then
+        echo "Error: File '$REPOSITORIES_PATH' not found" >&2
+        exit 1
+    fi
+    
+    echo "Reading repositories from file: $REPOSITORIES_PATH"
+    while IFS= read -r line || [ -n "$line" ]; do
+        # Skip empty lines and comments
+        [[ -z "$line" || "$line" =~ ^[[:space:]]*# ]] && continue
+        
+        # Trim whitespace
+        repo=$(echo "$line" | xargs)
+        clone_repo "$repo"
+    done < "$REPOSITORIES_PATH"
+fi
+
+# Process repositories from comma-separated list
+if [ -n "$REPOSITORIES_LIST" ]; then
+    echo "Cloning repositories from list: $REPOSITORIES_LIST"
+    IFS=',' read -ra REPOS <<< "$REPOSITORIES_LIST"
+    for repo in "${REPOS[@]}"; do
+        # Trim whitespace
+        repo=$(echo "$repo" | xargs)
+        clone_repo "$repo"
+    done
+fi
+
+echo ""
+echo "Clone operations completed!"

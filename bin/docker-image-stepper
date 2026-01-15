@@ -1,16 +1,27 @@
 #!/bin/bash
-IMAGE_NAME=$1
-IMAGE_TAG=$2
 
-if [[ $IMAGE_NAME = '' ]]
-then
-    echo "Usage: $0 IMAGE_NAME [ TAG ]"
+set -eo pipefail
+
+IMAGE_NAME="${1:-}"
+IMAGE_TAG="${2:-}"
+
+if [[ -z "$IMAGE_NAME" ]]; then
+    echo "Usage: $0 IMAGE_NAME [ TAG ]" >&2
     exit 1
 fi
 
-if [[ $IMAGE_TAG = '' ]]
-then
+if [[ -z "$IMAGE_TAG" ]]; then
 	IMAGE_TAG=latest
+fi
+
+if ! command -v docker &> /dev/null; then
+    echo "Error: docker is not installed or not in PATH" >&2
+    exit 1
+fi
+
+if ! docker image inspect "${IMAGE_NAME}:${IMAGE_TAG}" &> /dev/null; then
+    echo "Error: Docker image '${IMAGE_NAME}:${IMAGE_TAG}' not found" >&2
+    exit 1
 fi
 
 x=1

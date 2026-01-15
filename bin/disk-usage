@@ -1,5 +1,5 @@
 #!/bin/bash
 
-DIRECTORY=$(pwd)
+set -euo pipefail
 
 du -ah . 2>/dev/null | sort -hr | head -n 20

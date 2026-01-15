@@ -1,31 +1,65 @@
-# #!/bin/bash
+#!/bin/bash
+
+set -euo pipefail
+
+echo "WARNING: This script will remove:"
+echo "  - All Docker images (via remove-all-docker-images)"
+echo "  - Xcode DerivedData"
+echo "  - Old Android NDK versions"
+echo "  - Library Caches"
+echo ""
+read -p "Are you sure you want to continue? (y/N) " -n 1 -r
+echo ""
+
+if [[ ! "$REPLY" =~ ^[Yy]$ ]]; then
+    echo "Aborted."
+    exit 0
+fi
 
 # docker images
-if ! command -v remove-all-docker-images 2>&1
-then
-    echo "remove-all-docker-images command not found"
-else
-    # remove all docker images from the system
+if command -v remove-all-docker-images &> /dev/null; then
+    echo "Removing all docker images..."
     remove-all-docker-images
+else
+    echo "remove-all-docker-images command not found, skipping docker cleanup"
 fi
 
 # ios related files
 # https://stackoverflow.com/questions/18933321/can-i-safely-delete-contents-of-xcode-derived-data-folder
-echo "removing xcode derived data"
-rm -rf ~/Library/Developer/Xcode/DerivedData
-
+if [[ -d ~/Library/Developer/Xcode/DerivedData ]]; then
+    echo "Removing Xcode DerivedData..."
+    rm -rf ~/Library/Developer/Xcode/DerivedData
+else
+    echo "Xcode DerivedData directory not found, skipping"
+fi
 
 # android related files
 # old ndk versions
 NDK_DIRECTORY=~/Library/Android/sdk/ndk
-NDK_VERSIONS=($(ls $NDK_DIRECTORY  | sort -r))
-
-for ((i=1; i<${#NDK_VERSIONS[@]}; i++)); do
-    echo "going to remove $NDK_DIRECTORY/${NDK_VERSIONS[i]}"
-    rm -rf $NDK_DIRECTORY/${NDK_VERSIONS[i]}
-done
+if [[ -d "$NDK_DIRECTORY" ]]; then
+    NDK_VERSIONS=($(ls "$NDK_DIRECTORY" 2>/dev/null | sort -r || true))
+    
+    if [[ ${#NDK_VERSIONS[@]} -gt 1 ]]; then
+        echo "Removing old Android NDK versions..."
+        for ((i=1; i<${#NDK_VERSIONS[@]}; i++)); do
+            echo "  Removing $NDK_DIRECTORY/${NDK_VERSIONS[i]}"
+            rm -rf "$NDK_DIRECTORY/${NDK_VERSIONS[i]}"
+        done
+    else
+        echo "No old NDK versions to remove"
+    fi
+else
+    echo "Android NDK directory not found, skipping"
+fi
 
 # caches
 # https://apple.stackexchange.com/questions/118941/is-it-safe-to-delete-library-caches
-echo "removing Library Caches"
-rm -rf ~/Library/Caches 2>/dev/null
+if [[ -d ~/Library/Caches ]]; then
+    echo "Removing Library Caches..."
+    rm -rf ~/Library/Caches
+else
+    echo "Library Caches directory not found, skipping"
+fi
+
+echo ""
+echo "Cleanup completed!"

@@ -1,5 +1,17 @@
 #!/bin/bash
 
+set -euo pipefail
+
+if ! command -v watchman &> /dev/null; then
+    echo "Error: watchman is not installed or not in PATH" >&2
+    exit 1
+fi
+
+if ! command -v npm &> /dev/null; then
+    echo "Error: npm is not installed or not in PATH" >&2
+    exit 1
+fi
+
 watchman watch-del-all
 rm -rf node_modules
 npm install

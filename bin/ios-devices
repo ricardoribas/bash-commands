@@ -1,3 +1,10 @@
 #!/bin/bash
 
+set -euo pipefail
+
+if ! command -v npx &> /dev/null; then
+    echo "Error: npx is not installed or not in PATH" >&2
+    exit 1
+fi
+
 npx ios-sim showdevicetypes
